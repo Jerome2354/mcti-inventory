@@ -35,7 +35,7 @@
             <img src="mcti-logo.jpg" alt="MCTI Logo" class="header-logo">
             <div>
                 <h1>MCTI Equipment & Asset Inventory System</h1>
-                <span>Muntinlupa City Technical Institute — Property & Supply Unit</span>
+                <span>Muntinlupa City Technical Institute (Putatan) — Property & Supply Unit</span>
             </div>
         </div>
         <div class="header-actions">
@@ -53,12 +53,12 @@
                 <img src="mcti-logo.jpg" alt="MCTI Logo">
                 <div class="print-header-text">
                     <h4>Republic of the Philippines • City Government of Muntinlupa</h4>
-                    <h2>MUNTINLUPA CITY TECHNICAL INSTITUTE (MCTI)</h2>
+                    <h2>MUNTINLUPA CITY TECHNICAL INSTITUTE (MCTI — PUTATAN)</h2>
                     <h3>Official Report on Physical Count of Property, Plant & Equipment</h3>
                 </div>
             </div>
             <div class="print-meta">
-                <span id="printFilterLabel">Filter: All Statuses | All Trade Areas</span>
+                <span id="printFilterLabel">Filter: All Statuses | All Courses / Trade Areas</span>
                 <span id="printTotalLabel">Total Items: 0 | Total Value: ₱0.00</span>
                 <span id="printDateLabel">Date Generated: </span>
             </div>
@@ -104,7 +104,7 @@
         <!-- Visual Analytics Charts -->
         <div class="charts-grid no-print">
             <div class="chart-card">
-                <h3>Equipment Count by Trade Area / Department</h3>
+                <h3>Equipment Count by MCTI Putatan Sector / Trade Cluster</h3>
                 <div class="chart-box"><canvas id="deptChart"></canvas></div>
             </div>
             <div class="chart-card">
@@ -126,21 +126,52 @@
                     <input type="text" id="itemName" placeholder="e.g., Desktop Computer Set" required>
                 </div>
                 <div class="field-group">
-                    <label>Trade Area / Category *</label>
+                    <label>MCTI Course / Trade Area *</label>
                     <select id="category" required>
-                        <option value="ICT / Computer Lab">ICT / Computer Lab</option>
-                        <option value="Automotive">Automotive</option>
-                        <option value="Electrical / Electronics">Electrical / Electronics</option>
-                        <option value="Welding / Metals (SMAW)">Welding / Metals (SMAW)</option>
-                        <option value="Cookery / BPP / Tourism">Cookery / BPP / Tourism</option>
-                        <option value="HVAC / RAC">HVAC / RAC</option>
-                        <option value="Office / Admin Equipment">Office / Admin Equipment</option>
-                        <option value="Furniture & Fixtures">Furniture & Fixtures</option>
+                        <optgroup label="Technical, Construction & Automotive">
+                            <option value="Automotive Servicing NC II">Automotive Servicing NC II</option>
+                            <option value="Small Engine Servicing NC II">Small Engine Servicing NC II</option>
+                            <option value="Electrical Installation & Maintenance (EIM) NC II">Electrical Installation & Maintenance (EIM) NC II</option>
+                            <option value="Electronic Products Assembly & Servicing (EPAS) NC II">Electronic Products Assembly & Servicing (EPAS) NC II</option>
+                            <option value="Shielded Metal Arc Welding (SMAW) NC II">Shielded Metal Arc Welding (SMAW) NC II</option>
+                            <option value="Gas Tungsten Arc Welding (GTAW) NC II">Gas Tungsten Arc Welding (GTAW) NC II</option>
+                            <option value="Carpentry NC II">Carpentry NC II</option>
+                            <option value="Masonry NC I & NC II">Masonry NC I & NC II</option>
+                            <option value="Plumbing / Pipe Fitting">Plumbing / Pipe Fitting</option>
+                        </optgroup>
+                        <optgroup label="Hospitality, Culinary & Tourism">
+                            <option value="Cookery NC II">Cookery NC II</option>
+                            <option value="Bread & Pastry Production NC II">Bread & Pastry Production NC II</option>
+                            <option value="Food & Beverage Services NC II">Food & Beverage Services NC II</option>
+                            <option value="Housekeeping NC II">Housekeeping NC II</option>
+                            <option value="Barista">Barista</option>
+                        </optgroup>
+                        <optgroup label="ICT, Animation & Communication">
+                            <option value="Computer Systems Servicing (CSS) NC II">Computer Systems Servicing (CSS) NC II</option>
+                            <option value="Web Development NC III">Web Development NC III</option>
+                            <option value="2D and 3D Animation">2D and 3D Animation</option>
+                            <option value="Basic Computer & Advance Computer">Basic Computer & Advance Computer</option>
+                            <option value="Call Center / Contact Center Services">Call Center / Contact Center Services</option>
+                            <option value="Basic Japanese Language (Nihongo)">Basic Japanese Language (Nihongo)</option>
+                            <option value="English Proficiency">English Proficiency</option>
+                        </optgroup>
+                        <optgroup label="Health, Wellness & Garments">
+                            <option value="Caregiving NC II">Caregiving NC II</option>
+                            <option value="Hilot (Wellness Massage) NC II">Hilot (Wellness Massage) NC II</option>
+                            <option value="Massage Therapy NC II">Massage Therapy NC II</option>
+                            <option value="Beauty Care (Nail Care) NC II">Beauty Care (Nail Care) NC II</option>
+                            <option value="Hairdressing NC II">Hairdressing NC II</option>
+                            <option value="Dressmaking NC II">Dressmaking NC II</option>
+                            <option value="Industrial Sewing Machine Operator (ISMO)">Industrial Sewing Machine Operator (ISMO)</option>
+                        </optgroup>
+                        <optgroup label="Administration & Facilities">
+                            <option value="Admin / Registrar / Faculty Office">Admin / Registrar / Faculty Office</option>
+                        </optgroup>
                     </select>
                 </div>
                 <div class="field-group">
                     <label>Location / Room / Workshop *</label>
-                    <input type="text" id="location" placeholder="e.g., Computer Lab 1" required>
+                    <input type="text" id="location" placeholder="e.g., CSS Lab 1 / SMAW Workshop" required>
                 </div>
                 <div class="field-group">
                     <label>Quantity & Unit *</label>
@@ -159,7 +190,7 @@
                     <input type="date" id="nextMaintenance">
                 </div>
                 <div class="field-group">
-                    <label>Accountable Officer / End-User</label>
+                    <label>Accountable Officer / Instructor</label>
                     <input type="text" id="accountableOfficer" placeholder="e.g., Juan Dela Cruz">
                 </div>
                 <div class="field-group">
@@ -192,15 +223,46 @@
                 </div>
                 <div class="controls-filters">
                     <select id="filterCategory" onchange="renderTable()">
-                        <option value="ALL">All Trade Areas</option>
-                        <option value="ICT / Computer Lab">ICT / Computer Lab</option>
-                        <option value="Automotive">Automotive</option>
-                        <option value="Electrical / Electronics">Electrical / Electronics</option>
-                        <option value="Welding / Metals (SMAW)">Welding / Metals (SMAW)</option>
-                        <option value="Cookery / BPP / Tourism">Cookery / BPP / Tourism</option>
-                        <option value="HVAC / RAC">HVAC / RAC</option>
-                        <option value="Office / Admin Equipment">Office / Admin Equipment</option>
-                        <option value="Furniture & Fixtures">Furniture & Fixtures</option>
+                        <option value="ALL">All MCTI Putatan Courses</option>
+                        <optgroup label="Technical, Construction & Automotive">
+                            <option value="Automotive Servicing NC II">Automotive Servicing NC II</option>
+                            <option value="Small Engine Servicing NC II">Small Engine Servicing NC II</option>
+                            <option value="Electrical Installation & Maintenance (EIM) NC II">Electrical Installation & Maintenance (EIM) NC II</option>
+                            <option value="Electronic Products Assembly & Servicing (EPAS) NC II">Electronic Products Assembly & Servicing (EPAS) NC II</option>
+                            <option value="Shielded Metal Arc Welding (SMAW) NC II">Shielded Metal Arc Welding (SMAW) NC II</option>
+                            <option value="Gas Tungsten Arc Welding (GTAW) NC II">Gas Tungsten Arc Welding (GTAW) NC II</option>
+                            <option value="Carpentry NC II">Carpentry NC II</option>
+                            <option value="Masonry NC I & NC II">Masonry NC I & NC II</option>
+                            <option value="Plumbing / Pipe Fitting">Plumbing / Pipe Fitting</option>
+                        </optgroup>
+                        <optgroup label="Hospitality, Culinary & Tourism">
+                            <option value="Cookery NC II">Cookery NC II</option>
+                            <option value="Bread & Pastry Production NC II">Bread & Pastry Production NC II</option>
+                            <option value="Food & Beverage Services NC II">Food & Beverage Services NC II</option>
+                            <option value="Housekeeping NC II">Housekeeping NC II</option>
+                            <option value="Barista">Barista</option>
+                        </optgroup>
+                        <optgroup label="ICT, Animation & Communication">
+                            <option value="Computer Systems Servicing (CSS) NC II">Computer Systems Servicing (CSS) NC II</option>
+                            <option value="Web Development NC III">Web Development NC III</option>
+                            <option value="2D and 3D Animation">2D and 3D Animation</option>
+                            <option value="Basic Computer & Advance Computer">Basic Computer & Advance Computer</option>
+                            <option value="Call Center / Contact Center Services">Call Center / Contact Center Services</option>
+                            <option value="Basic Japanese Language (Nihongo)">Basic Japanese Language (Nihongo)</option>
+                            <option value="English Proficiency">English Proficiency</option>
+                        </optgroup>
+                        <optgroup label="Health, Wellness & Garments">
+                            <option value="Caregiving NC II">Caregiving NC II</option>
+                            <option value="Hilot (Wellness Massage) NC II">Hilot (Wellness Massage) NC II</option>
+                            <option value="Massage Therapy NC II">Massage Therapy NC II</option>
+                            <option value="Beauty Care (Nail Care) NC II">Beauty Care (Nail Care) NC II</option>
+                            <option value="Hairdressing NC II">Hairdressing NC II</option>
+                            <option value="Dressmaking NC II">Dressmaking NC II</option>
+                            <option value="Industrial Sewing Machine Operator (ISMO)">Industrial Sewing Machine Operator (ISMO)</option>
+                        </optgroup>
+                        <optgroup label="Administration & Facilities">
+                            <option value="Admin / Registrar / Faculty Office">Admin / Registrar / Faculty Office</option>
+                        </optgroup>
                     </select>
                     <select id="filterStatus" onchange="renderTable()">
                         <option value="ALL">All Statuses</option>
@@ -219,7 +281,7 @@
                         <tr>
                             <th>Property No.</th>
                             <th>Item Description</th>
-                            <th>Trade Area & Location</th>
+                            <th>Course / Trade Area & Location</th>
                             <th>Qty & Cost</th>
                             <th>Accountable Officer</th>
                             <th>Status & Maint.</th>
@@ -273,16 +335,47 @@
                     <input type="text" id="editItemName" required>
                 </div>
                 <div class="modal-field">
-                    <label for="editCategory">Trade Area / Category</label>
+                    <label for="editCategory">MCTI Course / Trade Area</label>
                     <select id="editCategory" required>
-                        <option value="ICT / Computer Lab">ICT / Computer Lab</option>
-                        <option value="Automotive">Automotive</option>
-                        <option value="Electrical / Electronics">Electrical / Electronics</option>
-                        <option value="Welding / Metals (SMAW)">Welding / Metals (SMAW)</option>
-                        <option value="Cookery / BPP / Tourism">Cookery / BPP / Tourism</option>
-                        <option value="HVAC / RAC">HVAC / RAC</option>
-                        <option value="Office / Admin Equipment">Office / Admin Equipment</option>
-                        <option value="Furniture & Fixtures">Furniture & Fixtures</option>
+                        <optgroup label="Technical, Construction & Automotive">
+                            <option value="Automotive Servicing NC II">Automotive Servicing NC II</option>
+                            <option value="Small Engine Servicing NC II">Small Engine Servicing NC II</option>
+                            <option value="Electrical Installation & Maintenance (EIM) NC II">Electrical Installation & Maintenance (EIM) NC II</option>
+                            <option value="Electronic Products Assembly & Servicing (EPAS) NC II">Electronic Products Assembly & Servicing (EPAS) NC II</option>
+                            <option value="Shielded Metal Arc Welding (SMAW) NC II">Shielded Metal Arc Welding (SMAW) NC II</option>
+                            <option value="Gas Tungsten Arc Welding (GTAW) NC II">Gas Tungsten Arc Welding (GTAW) NC II</option>
+                            <option value="Carpentry NC II">Carpentry NC II</option>
+                            <option value="Masonry NC I & NC II">Masonry NC I & NC II</option>
+                            <option value="Plumbing / Pipe Fitting">Plumbing / Pipe Fitting</option>
+                        </optgroup>
+                        <optgroup label="Hospitality, Culinary & Tourism">
+                            <option value="Cookery NC II">Cookery NC II</option>
+                            <option value="Bread & Pastry Production NC II">Bread & Pastry Production NC II</option>
+                            <option value="Food & Beverage Services NC II">Food & Beverage Services NC II</option>
+                            <option value="Housekeeping NC II">Housekeeping NC II</option>
+                            <option value="Barista">Barista</option>
+                        </optgroup>
+                        <optgroup label="ICT, Animation & Communication">
+                            <option value="Computer Systems Servicing (CSS) NC II">Computer Systems Servicing (CSS) NC II</option>
+                            <option value="Web Development NC III">Web Development NC III</option>
+                            <option value="2D and 3D Animation">2D and 3D Animation</option>
+                            <option value="Basic Computer & Advance Computer">Basic Computer & Advance Computer</option>
+                            <option value="Call Center / Contact Center Services">Call Center / Contact Center Services</option>
+                            <option value="Basic Japanese Language (Nihongo)">Basic Japanese Language (Nihongo)</option>
+                            <option value="English Proficiency">English Proficiency</option>
+                        </optgroup>
+                        <optgroup label="Health, Wellness & Garments">
+                            <option value="Caregiving NC II">Caregiving NC II</option>
+                            <option value="Hilot (Wellness Massage) NC II">Hilot (Wellness Massage) NC II</option>
+                            <option value="Massage Therapy NC II">Massage Therapy NC II</option>
+                            <option value="Beauty Care (Nail Care) NC II">Beauty Care (Nail Care) NC II</option>
+                            <option value="Hairdressing NC II">Hairdressing NC II</option>
+                            <option value="Dressmaking NC II">Dressmaking NC II</option>
+                            <option value="Industrial Sewing Machine Operator (ISMO)">Industrial Sewing Machine Operator (ISMO)</option>
+                        </optgroup>
+                        <optgroup label="Administration & Facilities">
+                            <option value="Admin / Registrar / Faculty Office">Admin / Registrar / Faculty Office</option>
+                        </optgroup>
                     </select>
                 </div>
                 <div class="modal-field">
@@ -431,6 +524,48 @@
     let statusChartInstance = null;
     let html5QrScanner = null;
 
+    const COURSE_CLUSTERS = {
+        "Tech & Auto": [
+            "Automotive Servicing NC II",
+            "Small Engine Servicing NC II",
+            "Electrical Installation & Maintenance (EIM) NC II",
+            "Electronic Products Assembly & Servicing (EPAS) NC II",
+            "Shielded Metal Arc Welding (SMAW) NC II",
+            "Gas Tungsten Arc Welding (GTAW) NC II",
+            "Carpentry NC II",
+            "Masonry NC I & NC II",
+            "Plumbing / Pipe Fitting"
+        ],
+        "Hospitality": [
+            "Cookery NC II",
+            "Bread & Pastry Production NC II",
+            "Food & Beverage Services NC II",
+            "Housekeeping NC II",
+            "Barista"
+        ],
+        "ICT & Comm": [
+            "Computer Systems Servicing (CSS) NC II",
+            "Web Development NC III",
+            "2D and 3D Animation",
+            "Basic Computer & Advance Computer",
+            "Call Center / Contact Center Services",
+            "Basic Japanese Language (Nihongo)",
+            "English Proficiency"
+        ],
+        "Health & Garments": [
+            "Caregiving NC II",
+            "Hilot (Wellness Massage) NC II",
+            "Massage Therapy NC II",
+            "Beauty Care (Nail Care) NC II",
+            "Hairdressing NC II",
+            "Dressmaking NC II",
+            "Industrial Sewing Machine Operator (ISMO)"
+        ],
+        "Admin / Office": [
+            "Admin / Registrar / Faculty Office"
+        ]
+    };
+
     function formatPeso(val) {
         const num = parseFloat(val) || 0;
         return "₱" + num.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -521,7 +656,7 @@
         document.getElementById("editDocId").value = item.id;
         document.getElementById("editPropertyNo").value = item.propertyNo || "";
         document.getElementById("editItemName").value = item.itemName || "";
-        document.getElementById("editCategory").value = item.category || "Office / Admin Equipment";
+        document.getElementById("editCategory").value = item.category || "Admin / Registrar / Faculty Office";
         document.getElementById("editLocation").value = item.location || "";
         document.getElementById("editQuantity").value = item.quantity || "1 unit";
         document.getElementById("editUnitCost").value = item.unitCost || "";
@@ -623,16 +758,16 @@
                     <img src="mcti-logo.jpg" alt="MCTI">
                     <div class="sticker-header-text">
                         <strong>MUNTINLUPA CITY TECHNICAL INSTITUTE</strong>
-                        <span>Government Property — Inventory Tag</span>
+                        <span>Putatan Campus — Property Inventory Tag</span>
                     </div>
                 </div>
                 <div class="sticker-body">
                     <div class="sticker-details">
                         <div class="prop-no">${item.propertyNo || 'N/A'}</div>
                         <div><strong>Item:</strong> ${item.itemName || ''}</div>
+                        <div><strong>Course:</strong> ${item.category || ''}</div>
                         <div><strong>Location:</strong> ${item.location || ''}</div>
                         <div><strong>Officer:</strong> ${item.accountableOfficer || 'Unassigned'}</div>
-                        <div><strong>Status:</strong> ${item.status || ''}</div>
                     </div>
                     <div class="sticker-qr">
                         <img src="https://api.qrserver.com/v1/create-qr-code/?size=110x110&data=${qrData}" alt="QR">
@@ -684,7 +819,7 @@
                     <img src="mcti-logo.jpg" alt="MCTI">
                     <div>
                         <div style="font-size:0.78rem;">Republic of the Philippines • City Government of Muntinlupa</div>
-                        <div style="font-weight:700;font-size:0.95rem;">MUNTINLUPA CITY TECHNICAL INSTITUTE (MCTI)</div>
+                        <div style="font-weight:700;font-size:0.95rem;">MUNTINLUPA CITY TECHNICAL INSTITUTE (MCTI — PUTATAN)</div>
                         <div class="coa-title">${formTitle}</div>
                     </div>
                 </div>
@@ -708,7 +843,7 @@
                             <td style="text-align:center;">${(item.quantity || '1 unit').split(' ')[0]}</td>
                             <td style="text-align:center;">${(item.quantity || '1 unit').split(' ').slice(1).join(' ') || 'unit'}</td>
                             <td style="text-align:right;">${formatPeso(cost)}</td>
-                            <td><strong>${item.itemName}</strong><br><small>Area: ${item.category || ''} | Loc: ${item.location}</small></td>
+                            <td><strong>${item.itemName}</strong><br><small>Course: ${item.category || ''} | Loc: ${item.location}</small></td>
                             <td style="text-align:center;"><strong>${item.propertyNo}</strong></td>
                             <td style="text-align:center;">${item.dateAcquired || today}</td>
                         </tr>
@@ -808,22 +943,21 @@
     }
 
     function updateCharts() {
-        const categories = [
-            "ICT / Computer Lab", "Automotive", "Electrical / Electronics",
-            "Welding / Metals (SMAW)", "Cookery / BPP / Tourism", "HVAC / RAC",
-            "Office / Admin Equipment", "Furniture & Fixtures"
-        ];
-        const catCounts = categories.map(cat => allItems.filter(i => (i.category || "Office / Admin Equipment") === cat).length);
+        const clusterLabels = Object.keys(COURSE_CLUSTERS);
+        const clusterCounts = clusterLabels.map(label => {
+            const courses = COURSE_CLUSTERS[label];
+            return allItems.filter(i => courses.includes(i.category)).length;
+        });
 
         const ctxDept = document.getElementById("deptChart").getContext("2d");
         if (deptChartInstance) deptChartInstance.destroy();
         deptChartInstance = new Chart(ctxDept, {
             type: "bar",
             data: {
-                labels: ["ICT", "Automotive", "Electrical", "Welding", "Cookery", "HVAC", "Office", "Furniture"],
+                labels: clusterLabels,
                 datasets: [{
                     label: "Equipment Count",
-                    data: catCounts,
+                    data: clusterCounts,
                     backgroundColor: "#0038a8",
                     borderRadius: 5
                 }]
@@ -867,11 +1001,12 @@
                 : filter === "DUE_MAINT"
                     ? isMaintDue(item.nextMaintenance)
                     : item.status === filter;
-            const matchesCat = catFilter === "ALL" || (item.category || "Office / Admin Equipment") === catFilter;
+            const matchesCat = catFilter === "ALL" || (item.category || "") === catFilter;
             const matchesText =
                 (item.propertyNo || "").toLowerCase().includes(search) ||
                 (item.itemName || "").toLowerCase().includes(search) ||
                 (item.location || "").toLowerCase().includes(search) ||
+                (item.category || "").toLowerCase().includes(search) ||
                 (item.accountableOfficer || "").toLowerCase().includes(search);
             return matchesStatus && matchesCat && matchesText;
         });
@@ -933,13 +1068,13 @@
 
     window.exportCSV = () => {
         if (allItems.length === 0) return alert("No data to export.");
-        let csv = "Property No.,Item Name,Trade Area,Location,Quantity,Acquisition Cost,Date Acquired,Next Maintenance,Accountable Officer,Status,Remarks,Last Updated\n";
+        let csv = "Property No.,Item Name,MCTI Course / Trade Area,Location,Quantity,Acquisition Cost,Date Acquired,Next Maintenance,Accountable Officer,Status,Remarks,Last Updated\n";
         allItems.forEach(i => {
             csv += `"${i.propertyNo}","${i.itemName}","${i.category || ''}","${i.location}","${i.quantity || '1 unit'}","${i.unitCost || 0}","${i.dateAcquired || ''}","${i.nextMaintenance || ''}","${i.accountableOfficer || ''}","${i.status}","${i.remarks || ''}","${i.updatedAt || ''}"\n`;
         });
         const a = document.createElement("a");
         a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-        a.download = "MCTI_Official_Equipment_Inventory.csv";
+        a.download = "MCTI_Putatan_Official_Equipment_Inventory.csv";
         a.click();
     };
 
@@ -949,7 +1084,7 @@
         const catFilter = document.getElementById("filterCategory").value;
         const totalCost = filtered.reduce((sum, i) => sum + (parseFloat(i.unitCost) || 0), 0);
 
-        document.getElementById("printFilterLabel").textContent = `Filter: ${statusFilter === "ALL" ? "All Statuses" : statusFilter} | ${catFilter === "ALL" ? "All Trade Areas" : catFilter}`;
+        document.getElementById("printFilterLabel").textContent = `Filter: ${statusFilter === "ALL" ? "All Statuses" : statusFilter} | ${catFilter === "ALL" ? "All MCTI Putatan Courses" : catFilter}`;
         document.getElementById("printTotalLabel").textContent = `Count: ${filtered.length} | Total Value: ${formatPeso(totalCost)}`;
         document.getElementById("printDateLabel").textContent = "Date Generated: " + new Date().toLocaleDateString("en-PH", { year: "numeric", month: "long", day: "numeric" });
         window.print();
