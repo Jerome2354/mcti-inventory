@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MCTI Equipment Inventory System</title>
+    <style>
+        :root {
+            --primary: #0038a8;
+            --bg: #f4f6f9;
+            --card: #ffffff;
+            --text: #1e293b;
+        }
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { margin: 0; background: var(--bg); color: var(--text); }
+        
+        /* Login Screen */
+        #loginScreen { display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 16px; }
+        .login-box { background: var(--card); padding: 32px; border-radius: 10px; box-shadow: 0 4px 16px rgba(0,0,0,0.1); width: 100%; max-width: 380px; border-top: 6px solid var(--primary); }
+        .login-box h2 { margin: 0 0 6px; color: var(--primary); font-size: 1.35rem; }
+        .login-box p { margin: 0 0 20px; color: #64748b; font-size: 0.9rem; }
+        .login-box input[type="email"],
+        .login-box input[type="password"],
+        .login-box input[type="text"] { margin-bottom: 10px; }
+        .show-pass-row { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; font-size: 0.88rem; color: #475569; cursor: pointer; user-select: none; }
+        .show-pass-row input[type="checkbox"] { width: auto; margin: 0; cursor: pointer; }
+        #loginBtn { width: 100%; }
+        #loginError { color: #dc2626; font-size: 0.85rem; margin-top: 10px; display: none; background: #fee2e2; padding: 8px 10px; border-radius: 6px; }
+
+        /* Main Dashboard */
+        #appScreen { display: none; }
+        header { background: var(--primary); color: white; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 6px rgba(0,0,0,0.15); flex-wrap: wrap; gap: 10px; }
+        header h1 { margin: 0; font-size: 1.3rem; }
+        .header-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+        .container { max-width: 1200px; margin: 24px auto; padding: 0 16px; }
+
+        /* Summary Cards */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 24px; }
+        .stat-card { background: var(--card); padding: 16px; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); border-left: 5px solid #64748b; }
+        .stat-card h3 { margin: 0 0 6px; font-size: 0.85rem; color: #64748b; text-transform: uppercase; }
+        .stat-card .count { font-size: 1.8rem; font-weight: bold; }
+        .s-serviceable { border-color: #16a34a; } .s-serviceable .count { color: #16a34a; }
+        .s-for-repair { border-color: #eab308; } .s-for-repair .count { color: #ca8a04; }
+        .s-repair { border-color: #ea580c; } .s-repair .count { color: #ea580c; }
+        .s-for-disposal { border-color: #dc2626; } .s-for-disposal .count { color: #dc2626; }
+        .s-salvage { border-color: #6b7280; } .s-salvage .count { color: #4b5563; }
+
+        /* Form Card */
+        .panel { background: var(--card); padding: 20px; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); margin-bottom: 24px; }
+        .panel h2 { margin-top: 0; font-size: 1.1rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+        input, select { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.95rem; }
+        button { padding: 10px 16px; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 0.95rem; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: #00287a; }
+        .btn-export { background: #16a34a; color: white; }
+        .btn-export:hover { background: #15803d; }
+        .btn-print { background: #0284c7; color: white; }
+        .btn-print:hover { background: #0369a1; }
+        .btn-logout { background: #dc2626; color: white; }
+        .btn-logout:hover { background: #b91c1c; }
+        .btn-edit { background: #e0f2fe; color: #0369a1; padding: 6px 10px; font-size: 0.85rem; margin-right: 4px; }
+        .btn-edit:hover { background: #bae6fd; }
+        .btn-del { background: #fee2e2; color: #b91c1c; padding: 6px 10px; font-size: 0.85rem; }
+        .btn-del:hover { background: #fecaca; }
+        .btn-cancel { background: #e2e8f0; color: #334155; }
+
+        /* Controls & Table */
+        .controls { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; margin-bottom: 14px; }
+        .controls input, .controls select { max-width: 280px; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+        th { background: #f8fafc; font-weight: 600; }
+        .badge { padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; display: inline-block; }
+        .b-Serviceable { background: #dcfce7; color: #166534; }
+        .b-For-Repair { background: #fef9c3; color: #854d0e; }
+        .b-Repair { background: #ffedd5; color: #9a3412; }
+        .b-For-Disposal { background: #fee2e2; color: #991b1b; }
+        .b-Salvage { background: #f3f4f6; color: #374151; }
+
+        /* Edit Modal */
+        .modal-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.55);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 16px;
+        }
+        .modal-box {
+            background: var(--card);
+            padding: 24px;
+            border-radius: 10px;
+            width: 100%;
+            max-width: 440px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            border-top: 5px solid var(--primary);
+        }
+        .modal-box h3 { margin: 0 0 16px; color: var(--primary); }
+        .modal-field { margin-bottom: 12px; }
+        .modal-field label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; color: #475569; }
+        .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+
+        /* Print-Only Official Header & Signatories */
+        .print-only { display: none; }
+
+        @media print {
+            body { background: #ffffff; color: #000000; }
+            header, .no-print, .controls, .stats-grid, .modal-backdrop { display: none !important; }
+            .container { max-width: 100%; margin: 0; padding: 0; }
+            .panel { box-shadow: none; padding: 0; margin: 0; }
+            .panel h2 { display: none; }
+            .print-only { display: block; }
+            .print-header { text-align: center; margin-bottom: 18px; border-bottom: 2px solid #000; padding-bottom: 12px; }
+            .print-header h4 { margin: 0; font-size: 0.9rem; font-weight: normal; text-transform: uppercase; }
+            .print-header h2 { display: block !important; margin: 4px 0; font-size: 1.15rem; border: none; padding: 0; }
+            .print-header h3 { margin: 4px 0 0; font-size: 1rem; font-weight: 700; text-transform: uppercase; }
+            .print-meta { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 12px; }
+            table { border: 1px solid #000; font-size: 0.85rem; }
+            th, td { border: 1px solid #000; padding: 8px; }
+            th { background: #e2e8f0 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .badge { border: none; padding: 0; background: none !important; color: #000 !important; }
+            .signatories { display: flex; justify-content: space-between; margin-top: 48px; page-break-inside: avoid; }
+            .sig-block { width: 42%; font-size: 0.9rem; }
+            .sig-line { border-top: 1px solid #000; margin-top: 42px; padding-top: 4px; font-weight: 600; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ADMIN LOGIN SCREEN -->
+<div id="loginScreen">
+    <div class="login-box">
+        <h2>MCTI Inventory Login</h2>
+        <p>Sign in with your authorized admin account.</p>
+        <form id="loginForm">
+            <input type="email" id="loginEmail" placeholder="Admin Email" required>
+            <input type="password" id="loginPassword" placeholder="Password" required>
+            <label class="show-pass-row">
+                <input type="checkbox" id="showPassCheckbox">
+                <span>Show password</span>
+            </label>
+            <button type="submit" class="btn-primary" id="loginBtn">Sign In</button>
+            <div id="loginError"></div>
+        </form>
+    </div>
+</div>
+
+<!-- MAIN INVENTORY DASHBOARD -->
+<div id="appScreen">
+    <header>
+        <h1>MCTI Equipment & Asset Inventory System</h1>
+        <div class="header-actions">
+            <button class="btn-print" onclick="printReport()">Print Official Report</button>
+            <button class="btn-export" onclick="exportCSV()">Export to Excel (CSV)</button>
+            <button class="btn-logout" onclick="logoutUser()">Logout</button>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- Print-Only Official Header -->
+        <div class="print-only">
+            <div class="print-header">
+                <h4>Republic of the Philippines</h4>
+                <h2>MCTI</h2>
+                <h3>Official Equipment & Asset Inventory Report</h3>
+            </div>
+            <div class="print-meta">
+                <span id="printFilterLabel">Filter: All Statuses</span>
+                <span id="printDateLabel">Date Generated: </span>
+            </div>
+        </div>
+
+        <!-- Dashboard Counters -->
+        <div class="stats-grid">
+            <div class="stat-card s-serviceable"><h3>Serviceable</h3><div class="count" id="count-Serviceable">0</div></div>
+            <div class="stat-card s-for-repair"><h3>For Repair</h3><div class="count" id="count-For Repair">0</div></div>
+            <div class="stat-card s-repair"><h3>Repair</h3><div class="count" id="count-Repair">0</div></div>
+            <div class="stat-card s-for-disposal"><h3>For Disposal</h3><div class="count" id="count-For Disposal">0</div></div>
+            <div class="stat-card s-salvage"><h3>Salvage</h3><div class="count" id="count-Salvage">0</div></div>
+        </div>
+
+        <!-- Add Equipment Form -->
+        <div class="panel no-print">
+            <h2>Add New Equipment</h2>
+            <form id="addForm" class="form-grid">
+                <input type="text" id="propertyNo" placeholder="Property Number (e.g., MCTI-2026-001)" required>
+                <input type="text" id="itemName" placeholder="Item Name / Description" required>
+                <input type="text" id="location" placeholder="Location / Office / Room" required>
+                <select id="status" required>
+                    <option value="Serviceable">Serviceable</option>
+                    <option value="For Repair">For Repair</option>
+                    <option value="Repair">Repair</option>
+                    <option value="For Disposal">For Disposal</option>
+                    <option value="Salvage">Salvage</option>
+                </select>
+                <input type="text" id="remarks" placeholder="Remarks (Optional)">
+                <button type="submit" class="btn-primary">+ Save Equipment</button>
+            </form>
+        </div>
+
+        <!-- Inventory List -->
+        <div class="panel">
+            <h2>Equipment Masterlist</h2>
+            <div class="controls">
+                <input type="text" id="searchInput" placeholder="Search Property No., Item, or Location..." onkeyup="renderTable()">
+                <select id="filterStatus" onchange="renderTable()">
+                    <option value="ALL">All Statuses</option>
+                    <option value="Serviceable">Serviceable</option>
+                    <option value="For Repair">For Repair</option>
+                    <option value="Repair">Repair</option>
+                    <option value="For Disposal">For Disposal</option>
+                    <option value="Salvage">Salvage</option>
+                </select>
+            </div>
+            <div style="overflow-x:auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Property No.</th>
+                            <th>Item Name</th>
+                            <th>Location</th>
+                            <th>Status</th>
+                            <th class="no-print">Quick Status</th>
+                            <th>Remarks</th>
+                            <th class="no-print">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                        <tr><td colspan="7" style="text-align:center;">Loading inventory data...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Print-Only Signatory Block -->
+            <div class="print-only">
+                <div class="signatories">
+                    <div class="sig-block">
+                        <div>Prepared by:</div>
+                        <div class="sig-line">Property / Supply Officer</div>
+                        <div style="font-size:0.8rem;color:#475569;">Signature over Printed Name</div>
+                    </div>
+                    <div class="sig-block">
+                        <div>Noted / Approved by:</div>
+                        <div class="sig-line">Center Administrator / Head of Office</div>
+                        <div style="font-size:0.8rem;color:#475569;">Signature over Printed Name</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- EDIT EQUIPMENT MODAL -->
+<div id="editModal" class="modal-backdrop">
+    <div class="modal-box">
+        <h3>Edit Equipment Details</h3>
+        <form id="editForm">
+            <input type="hidden" id="editDocId">
+            <div class="modal-field">
+                <label for="editPropertyNo">Property Number</label>
+                <input type="text" id="editPropertyNo" required>
+            </div>
+            <div class="modal-field">
+                <label for="editItemName">Item Name / Description</label>
+                <input type="text" id="editItemName" required>
+            </div>
+            <div class="modal-field">
+                <label for="editLocation">Location / Office / Room</label>
+                <input type="text" id="editLocation" required>
+            </div>
+            <div class="modal-field">
+                <label for="editStatus">Status</label>
+                <select id="editStatus" required>
+                    <option value="Serviceable">Serviceable</option>
+                    <option value="For Repair">For Repair</option>
+                    <option value="Repair">Repair</option>
+                    <option value="For Disposal">For Disposal</option>
+                    <option value="Salvage">Salvage</option>
+                </select>
+            </div>
+            <div class="modal-field">
+                <label for="editRemarks">Remarks</label>
+                <input type="text" id="editRemarks" placeholder="Optional">
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" onclick="closeEditModal()">Cancel</button>
+                <button type="submit" class="btn-primary" id="saveEditBtn">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Firebase SDK -->
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, collection, addDoc, onSnapshot, doc, updateDoc, deleteDoc, serverTimestamp, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // Show / Hide Password Checkbox
+    document.getElementById("showPassCheckbox").addEventListener("change", function () {
+        document.getElementById("loginPassword").type = this.checked ? "text" : "password";
+    });
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyDChC-jQYhGLVvNcM9li5nvUVpMSz098LI",
+        authDomain: "tesda-inventory.firebaseapp.com",
+        projectId: "tesda-inventory",
+        storageBucket: "tesda-inventory.firebasestorage.app",
+        messagingSenderId: "628222466225",
+        appId: "1:628222466225:web:810cab5de41f95413b6a90",
+        measurementId: "G-D5PY9366M2"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const equipRef = collection(db, "equipment");
+
+    let allItems = [];
+    let unsubscribeSnapshot = null;
+
+    // Check Auth State
+    onAuthStateChanged(auth, (user) => {
+        if (user) {
+            document.getElementById("loginScreen").style.display = "none";
+            document.getElementById("appScreen").style.display = "block";
+            startListening();
+        } else {
+            document.getElementById("loginScreen").style.display = "flex";
+            document.getElementById("appScreen").style.display = "none";
+            if (unsubscribeSnapshot) unsubscribeSnapshot();
+        }
+    });
+
+    // Login Form Submit
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById("loginBtn");
+        const errBox = document.getElementById("loginError");
+        btn.disabled = true;
+        btn.textContent = "Signing in...";
+        errBox.style.display = "none";
+
+        try {
+            const email = document.getElementById("loginEmail").value.trim();
+            const password = document.getElementById("loginPassword").value;
+            await signInWithEmailAndPassword(auth, email, password);
+            e.target.reset();
+        } catch (err) {
+            errBox.textContent = "Error: " + err.code + " - " + err.message;
+            errBox.style.display = "block";
+        } finally {
+            btn.disabled = false;
+            btn.textContent = "Sign In";
+        }
+    });
+
+    // Logout
+    window.logoutUser = () => signOut(auth);
+
+    // Real-time listener from Firestore
+    function startListening() {
+        const q = query(equipRef, orderBy("createdAt", "desc"));
+        unsubscribeSnapshot = onSnapshot(q, (snapshot) => {
+            allItems = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+            updateCounters();
+            renderTable();
+        }, (error) => {
+            console.error(error);
+            document.getElementById("tableBody").innerHTML = `<tr><td colspan="7" style="color:red;text-align:center;">Error: ${error.message}</td></tr>`;
+        });
+    }
+
+    // Add New Equipment
+    document.getElementById("addForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = e.target.querySelector("button");
+        btn.disabled = true;
+        btn.textContent = "Saving...";
+
+        try {
+            await addDoc(equipRef, {
+                propertyNo: document.getElementById("propertyNo").value.trim(),
+                itemName: document.getElementById("itemName").value.trim(),
+                location: document.getElementById("location").value.trim(),
+                status: document.getElementById("status").value,
+                remarks: document.getElementById("remarks").value.trim(),
+                createdAt: serverTimestamp()
+            });
+            e.target.reset();
+        } catch (err) {
+            alert("Error saving: " + err.message);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = "+ Save Equipment";
+        }
+    });
+
+    // Open Edit Modal
+    window.openEditModal = (id) => {
+        const item = allItems.find(i => i.id === id);
+        if (!item) return;
+        document.getElementById("editDocId").value = item.id;
+        document.getElementById("editPropertyNo").value = item.propertyNo || "";
+        document.getElementById("editItemName").value = item.itemName || "";
+        document.getElementById("editLocation").value = item.location || "";
+        document.getElementById("editStatus").value = item.status || "Serviceable";
+        document.getElementById("editRemarks").value = item.remarks || "";
+        document.getElementById("editModal").style.display = "flex";
+    };
+
+    // Close Edit Modal
+    window.closeEditModal = () => {
+        document.getElementById("editModal").style.display = "none";
+    };
+
+    // Save Edited Equipment
+    document.getElementById("editForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById("saveEditBtn");
+        const id = document.getElementById("editDocId").value;
+        btn.disabled = true;
+        btn.textContent = "Updating...";
+
+        try {
+            await updateDoc(doc(db, "equipment", id), {
+                propertyNo: document.getElementById("editPropertyNo").value.trim(),
+                itemName: document.getElementById("editItemName").value.trim(),
+                location: document.getElementById("editLocation").value.trim(),
+                status: document.getElementById("editStatus").value,
+                remarks: document.getElementById("editRemarks").value.trim()
+            });
+            closeEditModal();
+        } catch (err) {
+            alert("Error updating record: " + err.message);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = "Save Changes";
+        }
+    });
+
+    // Quick Update Status
+    window.changeStatus = async (id, newStatus) => {
+        try {
+            await updateDoc(doc(db, "equipment", id), { status: newStatus });
+        } catch (err) {
+            alert("Error updating status: " + err.message);
+        }
+    };
+
+    // Delete Item
+    window.removeItem = async (id) => {
+        if (confirm("Are you sure you want to delete this equipment record?")) {
+            await deleteDoc(doc(db, "equipment", id));
+        }
+    };
+
+    // Update Top Counters
+    function updateCounters() {
+        const statuses = ["Serviceable", "For Repair", "Repair", "For Disposal", "Salvage"];
+        statuses.forEach(s => {
+            const count = allItems.filter(item => item.status === s).length;
+            document.getElementById(`count-${s}`).textContent = count;
+        });
+    }
+
+    // Render Table
+    window.renderTable = () => {
+        const search = document.getElementById("searchInput").value.toLowerCase();
+        const filter = document.getElementById("filterStatus").value;
+        const tbody = document.getElementById("tableBody");
+
+        const filtered = allItems.filter(item => {
+            const matchesStatus = filter === "ALL" || item.status === filter;
+            const matchesText =
+                (item.propertyNo || "").toLowerCase().includes(search) ||
+                (item.itemName || "").toLowerCase().includes(search) ||
+                (item.location || "").toLowerCase().includes(search);
+            return matchesStatus && matchesText;
+        });
+
+        if (filtered.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:#64748b;">No equipment records found.</td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = filtered.map(item => `
+            <tr>
+                <td><strong>${item.propertyNo}</strong></td>
+                <td>${item.itemName}</td>
+                <td>${item.location}</td>
+                <td><span class="badge b-${item.status.replace(/\s+/g, '-')}">${item.status}</span></td>
+                <td class="no-print">
+                    <select onchange="changeStatus('${item.id}', this.value)" style="padding:5px;font-size:0.85rem;">
+                        <option value="Serviceable" ${item.status === 'Serviceable' ? 'selected' : ''}>Serviceable</option>
+                        <option value="For Repair" ${item.status === 'For Repair' ? 'selected' : ''}>For Repair</option>
+                        <option value="Repair" ${item.status === 'Repair' ? 'selected' : ''}>Repair</option>
+                        <option value="For Disposal" ${item.status === 'For Disposal' ? 'selected' : ''}>For Disposal</option>
+                        <option value="Salvage" ${item.status === 'Salvage' ? 'selected' : ''}>Salvage</option>
+                    </select>
+                </td>
+                <td>${item.remarks || '-'}</td>
+                <td class="no-print">
+                    <button class="btn-edit" onclick="openEditModal('${item.id}')">Edit</button>
+                    <button class="btn-del" onclick="removeItem('${item.id}')">Delete</button>
+                </td>
+            </tr>
+        `).join("");
+    };
+
+    // Export to CSV (Excel)
+    window.exportCSV = () => {
+        if (allItems.length === 0) return alert("No data to export.");
+        let csv = "Property No.,Item Name,Location,Status,Remarks\n";
+        allItems.forEach(i => {
+            csv += `"${i.propertyNo}","${i.itemName}","${i.location}","${i.status}","${i.remarks || ''}"\n`;
+        });
+        const blob = new Blob([csv], { type: "text/csv" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "MCTI_Equipment_Inventory.csv";
+        a.click();
+    };
+
+    // Print Official Report
+    window.printReport = () => {
+        const filter = document.getElementById("filterStatus").value;
+        const filterText = filter === "ALL" ? "All Statuses" : filter;
+        const today = new Date().toLocaleDateString("en-PH", { year: "numeric", month: "long", day: "numeric" });
+        document.getElementById("printFilterLabel").textContent = "Status Filter: " + filterText;
+        document.getElementById("printDateLabel").textContent = "Date Generated: " + today;
+        window.print();
+    };
+</script>
+
+</body>
+</html>
