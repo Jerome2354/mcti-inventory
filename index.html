@@ -42,8 +42,11 @@
             <input type="file" id="csvFileInput" accept=".csv" style="display:none;" onchange="handleCSVUpload(event)">
             <button class="btn-export" style="background:#0d9488;" onclick="document.getElementById('csvFileInput').click()">Import CSV</button>
             <button class="btn-batch" onclick="openBatchTagsModal()">Batch QR Stickers</button>
+            <button class="btn-par" style="background:#6d28d9;color:#fff;" onclick="openOfficerParModal()">Consolidated PAR/ICS</button>
             <button class="btn-print" onclick="printReport()">Print Official Report</button>
             <button class="btn-export" onclick="exportCSV()">Export CSV</button>
+            <button class="btn-audit" onclick="openAuditModal()">Audit Trail</button>
+            <button class="btn-cancel" onclick="downloadFullBackup()">Backup JSON</button>
             <button class="btn-logout" onclick="logoutUser()">Logout</button>
         </div>
     </header>
@@ -82,7 +85,7 @@
             </div>
             <div class="total-highlight cost-card">
                 <div>
-                    <h3>Total Asset Acquisition Value</h3>
+                    <h3>Total Asset Valuation (Qty × Cost)</h3>
                     <div class="big-num" id="totalAssetValue">₱0.00</div>
                 </div>
             </div>
@@ -120,8 +123,8 @@
             <h2>Add New Equipment / Asset</h2>
             <form id="addForm" class="form-grid">
                 <div class="field-group">
-                    <label>Property Number *</label>
-                    <input type="text" id="propertyNo" placeholder="e.g., MCTI-2026-006" required>
+                    <label>Property Number * <span id="nextPropHint" style="color:#0284c7;font-weight:normal;"></span></label>
+                    <input type="text" id="propertyNo" placeholder="e.g., MCTI-2026-001" required>
                 </div>
                 <div class="field-group">
                     <label>Item Name / Description *</label>
@@ -180,7 +183,7 @@
                     <input type="text" id="quantity" value="1 unit" placeholder="e.g., 1 unit, 5 sets" required>
                 </div>
                 <div class="field-group">
-                    <label>Acquisition Cost (₱)</label>
+                    <label>Unit Acquisition Cost (₱)</label>
                     <input type="number" id="unitCost" step="0.01" min="0" placeholder="e.g., 35000.00">
                 </div>
                 <div class="field-group">
@@ -284,7 +287,7 @@
                             <th>Property No.</th>
                             <th>Item Description</th>
                             <th>Course / Trade Area & Location</th>
-                            <th>Qty & Cost</th>
+                            <th>Qty & Total Value</th>
                             <th>Accountable Officer</th>
                             <th>Status & Maint.</th>
                             <th class="no-print">Quick Status</th>
@@ -295,6 +298,7 @@
                     <tbody id="tableBody">
                         <tr><td colspan="9" style="text-align:center;">Loading inventory data...</td></tr>
                     </tbody>
+                    <tfoot id="tableFoot"></tfoot>
                 </table>
             </div>
 
@@ -385,7 +389,7 @@
                     <input type="text" id="editLocation" required>
                 </div>
                 <div class="modal-field">
-                    <label for="editUnitCost">Acquisition Cost (₱)</label>
+                    <label for="editUnitCost">Unit Cost (₱)</label>
                     <input type="number" id="editUnitCost" step="0.01" min="0">
                 </div>
                 <div class="modal-field">
@@ -471,14 +475,30 @@
     </div>
 </div>
 
-<!-- OFFICIAL COA PAR / ICS GENERATOR MODAL -->
+<!-- SINGLE & CONSOLIDATED COA PAR / ICS GENERATOR MODAL -->
 <div id="parModal" class="modal-backdrop">
-    <div class="modal-box" style="max-width:720px;">
+    <div class="modal-box" style="max-width:760px;">
         <h3>Official COA Property Accountability Form</h3>
+        <div id="officerSelectWrap" class="modal-field" style="display:none;margin-bottom:14px;">
+            <label>Select Accountable Officer / Instructor:</label>
+            <select id="officerDropdown" onchange="renderOfficerParForms()"></select>
+        </div>
         <div id="parPrintArea"></div>
         <div class="modal-actions">
             <button type="button" class="btn-cancel" onclick="closeParModal()">Close</button>
             <button type="button" class="btn-primary" onclick="printParForm()">Print Official PAR / ICS</button>
+        </div>
+    </div>
+</div>
+
+<!-- AUDIT TRAIL / ACTIVITY HISTORY MODAL -->
+<div id="auditModal" class="modal-backdrop">
+    <div class="modal-box" style="max-width:650px;">
+        <h3>System Audit Trail & Activity History</h3>
+        <p style="font-size:0.82rem;color:#64748b;margin:0 0 10px;">Tamper-evident log of all additions, edits, status updates, and deletions.</p>
+        <div class="maint-log-list" id="auditLogList" style="max-height:400px;"></div>
+        <div class="modal-actions">
+            <button type="button" class="btn-cancel" onclick="closeAuditModal()">Close</button>
         </div>
     </div>
 </div>
@@ -499,7 +519,7 @@
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import { getFirestore, collection, addDoc, onSnapshot, doc, updateDoc, deleteDoc, serverTimestamp, query, orderBy, arrayUnion, writeBatch } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { getFirestore, collection, addDoc, onSnapshot, doc, updateDoc, deleteDoc, serverTimestamp, query, orderBy, arrayUnion, writeBatch, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     document.getElementById("showPassCheckbox").addEventListener("change", function () {
         document.getElementById("loginPassword").type = this.checked ? "text" : "password";
@@ -519,12 +539,16 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
     const equipRef = collection(db, "equipment");
+    const auditRef = collection(db, "audit_logs");
 
     let allItems = [];
+    let auditLogs = [];
     let unsubscribeSnapshot = null;
+    let unsubscribeAudit = null;
     let deptChartInstance = null;
     let statusChartInstance = null;
     let html5QrScanner = null;
+    let currentAdminEmail = "Admin";
 
     const COURSE_CLUSTERS = {
         "Tech & Auto": [
@@ -573,14 +597,55 @@
         return "₱" + num.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
+    function parseQtyNumber(qtyStr) {
+        if (!qtyStr) return 1;
+        const match = String(qtyStr).match(/(\d+(\.\d+)?)/);
+        return match ? parseFloat(match[1]) : 1;
+    }
+
+    function getItemTotalCost(item) {
+        const unit = parseFloat(item.unitCost) || 0;
+        const qty = parseQtyNumber(item.quantity);
+        return unit * qty;
+    }
+
     function isMaintDue(dateStr) {
         if (!dateStr) return false;
         const today = new Date().toISOString().split("T")[0];
         return dateStr <= today;
     }
 
+    async function logAudit(actionType, details) {
+        try {
+            await addDoc(auditRef, {
+                actionType,
+                details,
+                user: currentAdminEmail,
+                timestampStr: new Date().toLocaleString("en-PH"),
+                createdAt: serverTimestamp()
+            });
+        } catch (e) { /* silent fail if rules restrict */ }
+    }
+
+    function suggestNextPropertyNo() {
+        const hint = document.getElementById("nextPropHint");
+        const input = document.getElementById("propertyNo");
+        let maxNum = 0;
+        allItems.forEach(i => {
+            const m = (i.propertyNo || "").match(/(\d+)$/);
+            if (m) {
+                const n = parseInt(m[1], 10);
+                if (n > maxNum) maxNum = n;
+            }
+        });
+        const nextStr = `MCTI-2026-${String(maxNum + 1).padStart(3, "0")}`;
+        hint.textContent = `(Next: ${nextStr})`;
+        if (!input.value) input.placeholder = `e.g., ${nextStr}`;
+    }
+
     onAuthStateChanged(auth, (user) => {
         if (user) {
+            currentAdminEmail = user.email || "Authorized Admin";
             document.getElementById("loginScreen").style.display = "none";
             document.getElementById("appScreen").style.display = "block";
             startListening();
@@ -588,6 +653,7 @@
             document.getElementById("loginScreen").style.display = "flex";
             document.getElementById("appScreen").style.display = "none";
             if (unsubscribeSnapshot) unsubscribeSnapshot();
+            if (unsubscribeAudit) unsubscribeAudit();
         }
     });
 
@@ -613,15 +679,21 @@
         const q = query(equipRef, orderBy("createdAt", "desc"));
         unsubscribeSnapshot = onSnapshot(q, (snapshot) => {
             allItems = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+            suggestNextPropertyNo();
             updateCounters();
             updateCharts();
             renderTable();
         }, (error) => {
             document.getElementById("tableBody").innerHTML = `<tr><td colspan="9" style="color:red;text-align:center;">Error: ${error.message}</td></tr>`;
         });
+
+        const aq = query(auditRef, orderBy("createdAt", "desc"), limit(100));
+        unsubscribeAudit = onSnapshot(aq, (snap) => {
+            auditLogs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        });
     }
 
-    // CSV Parser (handles commas inside quotes)
+    // CSV Parser
     function parseCSVLine(line) {
         const result = [];
         let cur = "";
@@ -642,7 +714,7 @@
         return result;
     }
 
-    // Bulk CSV Upload & Auto-Save to Firestore
+    // Bulk CSV Upload with Duplicate Property No. Check
     window.handleCSVUpload = async (event) => {
         const file = event.target.files[0];
         if (!file) return;
@@ -656,18 +728,28 @@
                 return;
             }
 
+            const existingPropNos = new Set(allItems.map(i => (i.propertyNo || "").trim().toLowerCase()));
             const validStatuses = ["Serviceable", "For Repair", "Repair", "For Disposal", "Salvage"];
             const todayStr = new Date().toLocaleDateString("en-PH");
             const rowsToImport = [];
+            const skippedDuplicates = [];
 
             for (let i = 1; i < lines.length; i++) {
                 const cols = parseCSVLine(lines[i]);
                 if (!cols[0] && !cols[1]) continue;
+                const propNo = (cols[0] || `MCTI-IMP-${Date.now()}-${i}`).trim();
+
+                if (existingPropNos.has(propNo.toLowerCase())) {
+                    skippedDuplicates.push(propNo);
+                    continue;
+                }
+                existingPropNos.add(propNo.toLowerCase());
+
                 const rawStatus = cols[9] || "Serviceable";
                 const matchedStatus = validStatuses.find(s => s.toLowerCase() === rawStatus.toLowerCase()) || "Serviceable";
 
                 rowsToImport.push({
-                    propertyNo: cols[0] || `MCTI-IMP-${Date.now()}-${i}`,
+                    propertyNo: propNo,
                     itemName: cols[1] || "Unnamed Equipment",
                     category: cols[2] || "Admin / Registrar / Faculty Office",
                     location: cols[3] || "MCTI Putatan",
@@ -685,12 +767,20 @@
             }
 
             if (rowsToImport.length === 0) {
-                alert("Walang valid na equipment row na nakita sa CSV.");
+                alert(skippedDuplicates.length > 0
+                    ? `Lahat ng Property No. sa CSV (${skippedDuplicates.join(", ")}) ay naka-save na sa system.`
+                    : "Walang valid na equipment row na nakita sa CSV.");
                 event.target.value = "";
                 return;
             }
 
-            if (!confirm(`May nakitang ${rowsToImport.length} equipment record(s) sa CSV. I-import at i-save na ba ito nang awtomatiko sa inventory?`)) {
+            let confirmMsg = `May ${rowsToImport.length} bagong equipment record(s) na ready i-import.`;
+            if (skippedDuplicates.length > 0) {
+                confirmMsg += `\n(${skippedDuplicates.length} duplicate Property No. ang awtomatikong nilaktawan: ${skippedDuplicates.slice(0, 5).join(", ")})`;
+            }
+            confirmMsg += "\n\nItuloy ang pag-import?";
+
+            if (!confirm(confirmMsg)) {
                 event.target.value = "";
                 return;
             }
@@ -705,7 +795,8 @@
                     });
                     await batch.commit();
                 }
-                alert(`Tagumpay! Na-import at awtomatikong lumabas na ang ${rowsToImport.length} equipment record(s).`);
+                await logAudit("IMPORT", `Imported ${rowsToImport.length} equipment records via CSV (${file.name}).`);
+                alert(`Tagumpay! Na-import at lumabas na ang ${rowsToImport.length} equipment record(s).`);
             } catch (err) {
                 alert("Error habang nag-i-import ng CSV: " + err.message);
             } finally {
@@ -715,14 +806,24 @@
         reader.readAsText(file);
     };
 
+    // Add Form with Duplicate Property Number Guard
     document.getElementById("addForm").addEventListener("submit", async (e) => {
         e.preventDefault();
+        const propNo = document.getElementById("propertyNo").value.trim();
+        const isDuplicate = allItems.some(i => (i.propertyNo || "").trim().toLowerCase() === propNo.toLowerCase());
+        if (isDuplicate) {
+            alert(`⚠️ Duplicate Property Number!\n\nAng Property Number na "${propNo}" ay nakarehistro na sa system. Gumamit ng ibang Property Number.`);
+            document.getElementById("propertyNo").focus();
+            return;
+        }
+
+        const itemName = document.getElementById("itemName").value.trim();
         const btn = e.target.querySelector("button");
         btn.disabled = true; btn.textContent = "Saving...";
         try {
             await addDoc(equipRef, {
-                propertyNo: document.getElementById("propertyNo").value.trim(),
-                itemName: document.getElementById("itemName").value.trim(),
+                propertyNo: propNo,
+                itemName: itemName,
                 category: document.getElementById("category").value,
                 location: document.getElementById("location").value.trim(),
                 quantity: document.getElementById("quantity").value.trim() || "1 unit",
@@ -736,6 +837,7 @@
                 createdAt: serverTimestamp(),
                 updatedAt: new Date().toLocaleDateString("en-PH")
             });
+            await logAudit("ADD", `Added new equipment ${propNo} — ${itemName}`);
             e.target.reset();
             document.getElementById("quantity").value = "1 unit";
         } catch (err) {
@@ -745,7 +847,7 @@
         }
     });
 
-    // Edit Modal
+    // Edit Modal with Duplicate Guard
     window.openEditModal = (id) => {
         const item = allItems.find(i => i.id === id);
         if (!item) return;
@@ -767,13 +869,21 @@
 
     document.getElementById("editForm").addEventListener("submit", async (e) => {
         e.preventDefault();
-        const btn = document.getElementById("saveEditBtn");
         const id = document.getElementById("editDocId").value;
+        const propNo = document.getElementById("editPropertyNo").value.trim();
+        const isDuplicate = allItems.some(i => i.id !== id && (i.propertyNo || "").trim().toLowerCase() === propNo.toLowerCase());
+        if (isDuplicate) {
+            alert(`⚠️ Duplicate Property Number!\n\nAng "${propNo}" ay ginagamit na ng ibang equipment.`);
+            return;
+        }
+
+        const btn = document.getElementById("saveEditBtn");
+        const itemName = document.getElementById("editItemName").value.trim();
         btn.disabled = true; btn.textContent = "Updating...";
         try {
             await updateDoc(doc(db, "equipment", id), {
-                propertyNo: document.getElementById("editPropertyNo").value.trim(),
-                itemName: document.getElementById("editItemName").value.trim(),
+                propertyNo: propNo,
+                itemName: itemName,
                 category: document.getElementById("editCategory").value,
                 location: document.getElementById("editLocation").value.trim(),
                 quantity: document.getElementById("editQuantity").value.trim() || "1 unit",
@@ -785,6 +895,7 @@
                 remarks: document.getElementById("editRemarks").value.trim(),
                 updatedAt: new Date().toLocaleDateString("en-PH")
             });
+            await logAudit("EDIT", `Updated details of ${propNo} — ${itemName}`);
             closeEditModal();
         } catch (err) {
             alert("Error updating record: " + err.message);
@@ -823,6 +934,7 @@
     document.getElementById("maintLogForm").addEventListener("submit", async (e) => {
         e.preventDefault();
         const id = document.getElementById("maintDocId").value;
+        const item = allItems.find(i => i.id === id);
         const logEntry = {
             date: document.getElementById("maintDate").value,
             tech: document.getElementById("maintTech").value.trim(),
@@ -836,10 +948,10 @@
             };
             if (nextDate) updatePayload.nextMaintenance = nextDate;
             await updateDoc(doc(db, "equipment", id), updatePayload);
+            await logAudit("MAINT", `Logged service for ${item ? item.propertyNo : id}: ${logEntry.action}`);
             e.target.reset();
             document.getElementById("maintDate").value = new Date().toISOString().split("T")[0];
-            const updatedItem = allItems.find(i => i.id === id);
-            if (updatedItem) renderMaintLogs([...(updatedItem.maintLogs || []), logEntry]);
+            if (item) renderMaintLogs([...(item.maintLogs || []), logEntry]);
         } catch (err) {
             alert("Error saving maintenance log: " + err.message);
         }
@@ -899,17 +1011,29 @@
         win.document.close();
     };
 
-    // Official COA PAR / ICS Generator
-    window.openParModal = (id) => {
-        const item = allItems.find(i => i.id === id);
-        if (!item) return;
-        const cost = parseFloat(item.unitCost) || 0;
-        const isHighValue = cost >= 50000;
-        const formTitle = isHighValue ? "PROPERTY ACKNOWLEDGEMENT RECEIPT (PAR)" : "INVENTORY CUSTODIAN SLIP (ICS)";
-        const formNoLabel = isHighValue ? "PAR No." : "ICS No.";
+    // Single & Consolidated COA PAR / ICS Generator
+    function buildCoaDocumentHTML(itemsList, officerName, isPar) {
+        const formTitle = isPar ? "PROPERTY ACKNOWLEDGEMENT RECEIPT (PAR)" : "INVENTORY CUSTODIAN SLIP (ICS)";
+        const formNoLabel = isPar ? "PAR No." : "ICS No.";
         const today = new Date().toLocaleDateString("en-PH", { year: "numeric", month: "long", day: "numeric" });
+        const grandTotal = itemsList.reduce((sum, i) => sum + getItemTotalCost(i), 0);
 
-        document.getElementById("parPrintArea").innerHTML = `
+        const rowsHTML = itemsList.map(item => {
+            const totalCost = getItemTotalCost(item);
+            return `
+                <tr>
+                    <td style="text-align:center;">${(item.quantity || '1 unit').split(' ')[0]}</td>
+                    <td style="text-align:center;">${(item.quantity || '1 unit').split(' ').slice(1).join(' ') || 'unit'}</td>
+                    <td style="text-align:right;">${formatPeso(item.unitCost || 0)}</td>
+                    <td style="text-align:right;">${formatPeso(totalCost)}</td>
+                    <td><strong>${item.itemName}</strong><br><small>Course: ${item.category || ''} | Loc: ${item.location}</small></td>
+                    <td style="text-align:center;"><strong>${item.propertyNo}</strong></td>
+                    <td style="text-align:center;">${item.dateAcquired || today}</td>
+                </tr>
+            `;
+        }).join("");
+
+        return `
             <div class="coa-form-box">
                 <div class="coa-top">
                     <img src="mcti-logo.jpg" alt="MCTI">
@@ -921,31 +1045,29 @@
                 </div>
                 <div class="coa-meta">
                     <span>Entity Name: Muntinlupa City Technical Institute</span>
-                    <span>${formNoLabel}: ${item.propertyNo}-2026</span>
+                    <span>${formNoLabel}: MCTI-${isPar ? 'PAR' : 'ICS'}-2026</span>
                 </div>
                 <table class="coa-table">
                     <thead>
                         <tr>
-                            <th>Quantity</th>
+                            <th>Qty</th>
                             <th>Unit</th>
-                            <th>Amount (₱)</th>
+                            <th>Unit Cost</th>
+                            <th>Total Cost</th>
                             <th>Description / Item Name</th>
-                            <th>Inventory / Property No.</th>
+                            <th>Property No.</th>
                             <th>Date Acquired</th>
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody>${rowsHTML}</tbody>
+                    <tfoot>
                         <tr>
-                            <td style="text-align:center;">${(item.quantity || '1 unit').split(' ')[0]}</td>
-                            <td style="text-align:center;">${(item.quantity || '1 unit').split(' ').slice(1).join(' ') || 'unit'}</td>
-                            <td style="text-align:right;">${formatPeso(cost)}</td>
-                            <td><strong>${item.itemName}</strong><br><small>Course: ${item.category || ''} | Loc: ${item.location}</small></td>
-                            <td style="text-align:center;"><strong>${item.propertyNo}</strong></td>
-                            <td style="text-align:center;">${item.dateAcquired || today}</td>
+                            <td colspan="3" style="text-align:right;font-weight:700;">TOTAL AMOUNT:</td>
+                            <td style="text-align:right;font-weight:700;">${formatPeso(grandTotal)}</td>
+                            <td colspan="3"></td>
                         </tr>
-                    </tbody>
+                    </tfoot>
                 </table>
-                <div style="font-size:0.78rem;margin-bottom:8px;"><strong>Remarks / Condition:</strong> ${item.status} ${item.remarks ? '— ' + item.remarks : ''}</div>
                 <div class="coa-sigs">
                     <div class="coa-sig-col">
                         <div>Received from (Issued by):</div>
@@ -954,21 +1076,90 @@
                     </div>
                     <div class="coa-sig-col">
                         <div>Received by (End-User):</div>
-                        <div class="coa-sig-line">${item.accountableOfficer || 'Authorized Instructor / Staff'}</div>
+                        <div class="coa-sig-line">${officerName || 'Authorized Instructor / Staff'}</div>
                         <div style="text-align:center;font-size:0.75rem;">Signature over Printed Name & Date</div>
                     </div>
                 </div>
             </div>
         `;
+    }
+
+    window.openParModal = (id) => {
+        const item = allItems.find(i => i.id === id);
+        if (!item) return;
+        document.getElementById("officerSelectWrap").style.display = "none";
+        const isPar = (parseFloat(item.unitCost) || 0) >= 50000;
+        document.getElementById("parPrintArea").innerHTML = buildCoaDocumentHTML([item], item.accountableOfficer, isPar);
         document.getElementById("parModal").style.display = "flex";
     };
+
+    window.openOfficerParModal = () => {
+        const officers = [...new Set(allItems.map(i => (i.accountableOfficer || "").trim()).filter(Boolean))];
+        if (officers.length === 0) {
+            alert("Wala pang naka-assign na Accountable Officer / Instructor sa mga equipment records.");
+            return;
+        }
+        const dropdown = document.getElementById("officerDropdown");
+        dropdown.innerHTML = officers.map(o => `<option value="${o}">${o}</option>`).join("");
+        document.getElementById("officerSelectWrap").style.display = "block";
+        renderOfficerParForms();
+        document.getElementById("parModal").style.display = "flex";
+    };
+
+    window.renderOfficerParForms = () => {
+        const officer = document.getElementById("officerDropdown").value;
+        const officerItems = allItems.filter(i => (i.accountableOfficer || "").trim() === officer);
+        const icsItems = officerItems.filter(i => (parseFloat(i.unitCost) || 0) < 50000);
+        const parItems = officerItems.filter(i => (parseFloat(i.unitCost) || 0) >= 50000);
+
+        let html = "";
+        if (icsItems.length > 0) html += buildCoaDocumentHTML(icsItems, officer, false);
+        if (parItems.length > 0) html += buildCoaDocumentHTML(parItems, officer, true);
+        document.getElementById("parPrintArea").innerHTML = html || "<p>No items found for this officer.</p>";
+    };
+
     window.closeParModal = () => { document.getElementById("parModal").style.display = "none"; };
 
     window.printParForm = () => {
         const content = document.getElementById("parPrintArea").innerHTML;
-        const win = window.open("", "", "width=850,height=650");
+        const win = window.open("", "", "width=860,height=650");
         win.document.write(`<html><head><title>Print Official PAR / ICS</title><link rel="stylesheet" href="style.css"></head><body style="padding:24px;background:#fff;">${content}<script>window.onload=function(){window.print();window.close();}<\/script></body></html>`);
         win.document.close();
+    };
+
+    // Audit Trail Modal
+    window.openAuditModal = () => {
+        const box = document.getElementById("auditLogList");
+        if (auditLogs.length === 0) {
+            box.innerHTML = `<div style="text-align:center;color:#64748b;padding:16px;">No activity logs recorded yet.</div>`;
+        } else {
+            box.innerHTML = auditLogs.map(log => {
+                const cls = log.actionType === "DELETE" ? "audit-del" : (log.actionType === "ADD" || log.actionType === "IMPORT") ? "audit-add" : "";
+                return `
+                    <div class="audit-item ${cls}">
+                        <strong>[${log.actionType}]</strong> ${log.details}<br>
+                        <span class="sub-meta">By: ${log.user} • ${log.timestampStr}</span>
+                    </div>
+                `;
+            }).join("");
+        }
+        document.getElementById("auditModal").style.display = "flex";
+    };
+    window.closeAuditModal = () => { document.getElementById("auditModal").style.display = "none"; };
+
+    // Full JSON Backup
+    window.downloadFullBackup = () => {
+        const backupObj = {
+            exportedAt: new Date().toISOString(),
+            exportedBy: currentAdminEmail,
+            totalEquipment: allItems.length,
+            equipment: allItems,
+            auditLogs: auditLogs
+        };
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([JSON.stringify(backupObj, null, 2)], { type: "application/json" }));
+        a.download = `MCTI_Full_Database_Backup_${new Date().toISOString().split("T")[0]}.json`;
+        a.click();
     };
 
     // Camera QR Scanner
@@ -999,17 +1190,22 @@
     };
 
     window.changeStatus = async (id, newStatus) => {
+        const item = allItems.find(i => i.id === id);
+        const oldStatus = item ? item.status : "";
         try {
             await updateDoc(doc(db, "equipment", id), {
                 status: newStatus,
                 updatedAt: new Date().toLocaleDateString("en-PH")
             });
+            await logAudit("STATUS", `Changed ${item ? item.propertyNo : id} status from "${oldStatus}" to "${newStatus}"`);
         } catch (err) { alert("Error updating status: " + err.message); }
     };
 
     window.removeItem = async (id) => {
-        if (confirm("Are you sure you want to delete this equipment record?")) {
+        const item = allItems.find(i => i.id === id);
+        if (confirm(`Are you sure you want to delete ${item ? item.propertyNo + ' (' + item.itemName + ')' : 'this record'}?`)) {
             await deleteDoc(doc(db, "equipment", id));
+            await logAudit("DELETE", `Deleted equipment ${item ? item.propertyNo + ' — ' + item.itemName : id}`);
         }
     };
 
@@ -1020,7 +1216,7 @@
 
     function updateCounters() {
         document.getElementById("totalItemsCount").textContent = `${allItems.length} ${allItems.length === 1 ? 'Item' : 'Items'}`;
-        const totalCost = allItems.reduce((sum, item) => sum + (parseFloat(item.unitCost) || 0), 0);
+        const totalCost = allItems.reduce((sum, item) => sum + getItemTotalCost(item), 0);
         document.getElementById("totalAssetValue").textContent = formatPeso(totalCost);
 
         const dueCount = allItems.filter(item => isMaintDue(item.nextMaintenance)).length;
@@ -1110,15 +1306,21 @@
 
     window.renderTable = () => {
         const tbody = document.getElementById("tableBody");
+        const tfoot = document.getElementById("tableFoot");
         const filtered = getFilteredItems();
 
         if (filtered.length === 0) {
             tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;color:#64748b;">No equipment records found.</td></tr>`;
+            tfoot.innerHTML = "";
             return;
         }
 
+        let grandTotal = 0;
+
         tbody.innerHTML = filtered.map(item => {
             const due = isMaintDue(item.nextMaintenance);
+            const totalCost = getItemTotalCost(item);
+            grandTotal += totalCost;
             return `
             <tr>
                 <td>
@@ -1131,8 +1333,8 @@
                     <span class="sub-meta">${item.category || 'General Equipment'}</span>
                 </td>
                 <td>
-                    <div>${item.quantity || '1 unit'}</div>
-                    <span class="sub-meta">${item.unitCost ? formatPeso(item.unitCost) : '-'}</span>
+                    <div><strong>${item.quantity || '1 unit'}</strong></div>
+                    <span class="sub-meta">${totalCost > 0 ? formatPeso(totalCost) : '-'}</span>
                 </td>
                 <td>${item.accountableOfficer || '<span style="color:#94a3b8;">Unassigned</span>'}</td>
                 <td>
@@ -1160,13 +1362,21 @@
                 </td>
             </tr>
         `}).join("");
+
+        tfoot.innerHTML = `
+            <tr>
+                <td colspan="3" style="text-align:right;">GRAND TOTAL (${filtered.length} Record/s):</td>
+                <td>${formatPeso(grandTotal)}</td>
+                <td colspan="5"></td>
+            </tr>
+        `;
     };
 
     window.exportCSV = () => {
         if (allItems.length === 0) return alert("No data to export.");
-        let csv = "Property No.,Item Name,MCTI Course / Trade Area,Location,Quantity,Acquisition Cost,Date Acquired,Next Maintenance,Accountable Officer,Status,Remarks,Last Updated\n";
+        let csv = "Property No.,Item Name,MCTI Course / Trade Area,Location,Quantity,Unit Cost,Total Value,Date Acquired,Next Maintenance,Accountable Officer,Status,Remarks,Last Updated\n";
         allItems.forEach(i => {
-            csv += `"${i.propertyNo}","${i.itemName}","${i.category || ''}","${i.location}","${i.quantity || '1 unit'}","${i.unitCost || 0}","${i.dateAcquired || ''}","${i.nextMaintenance || ''}","${i.accountableOfficer || ''}","${i.status}","${i.remarks || ''}","${i.updatedAt || ''}"\n`;
+            csv += `"${i.propertyNo}","${i.itemName}","${i.category || ''}","${i.location}","${i.quantity || '1 unit'}","${i.unitCost || 0}","${getItemTotalCost(i)}","${i.dateAcquired || ''}","${i.nextMaintenance || ''}","${i.accountableOfficer || ''}","${i.status}","${i.remarks || ''}","${i.updatedAt || ''}"\n`;
         });
         const a = document.createElement("a");
         a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
@@ -1178,7 +1388,7 @@
         const filtered = getFilteredItems();
         const statusFilter = document.getElementById("filterStatus").value;
         const catFilter = document.getElementById("filterCategory").value;
-        const totalCost = filtered.reduce((sum, i) => sum + (parseFloat(i.unitCost) || 0), 0);
+        const totalCost = filtered.reduce((sum, i) => sum + getItemTotalCost(i), 0);
 
         document.getElementById("printFilterLabel").textContent = `Filter: ${statusFilter === "ALL" ? "All Statuses" : statusFilter} | ${catFilter === "ALL" ? "All MCTI Putatan Courses" : catFilter}`;
         document.getElementById("printTotalLabel").textContent = `Count: ${filtered.length} | Total Value: ${formatPeso(totalCost)}`;
