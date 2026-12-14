@@ -39,9 +39,12 @@
             </div>
         </div>
         <div class="header-actions">
+            <input type="file" id="csvFileInput" accept=".csv" style="display:none;" onchange="handleCSVUpload(event)">
+            <button class="btn-export" style="background:#0d9488;" onclick="document.getElementById('csvFileInput').click()">Import CSV</button>
+            <button class="btn-cancel" onclick="downloadSampleCSV()">Sample CSV</button>
             <button class="btn-batch" onclick="openBatchTagsModal()">Batch QR Stickers</button>
             <button class="btn-print" onclick="printReport()">Print Official Report</button>
-            <button class="btn-export" onclick="exportCSV()">Export to Excel (CSV)</button>
+            <button class="btn-export" onclick="exportCSV()">Export CSV</button>
             <button class="btn-logout" onclick="logoutUser()">Logout</button>
         </div>
     </header>
@@ -497,7 +500,7 @@
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import { getFirestore, collection, addDoc, onSnapshot, doc, updateDoc, deleteDoc, serverTimestamp, query, orderBy, arrayUnion } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { getFirestore, collection, addDoc, onSnapshot, doc, updateDoc, deleteDoc, serverTimestamp, query, orderBy, arrayUnion, writeBatch } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     document.getElementById("showPassCheckbox").addEventListener("change", function () {
         document.getElementById("loginPassword").type = this.checked ? "text" : "password";
@@ -618,6 +621,118 @@
             document.getElementById("tableBody").innerHTML = `<tr><td colspan="9" style="color:red;text-align:center;">Error: ${error.message}</td></tr>`;
         });
     }
+
+    // CSV Parser (handles commas inside quotes)
+    function parseCSVLine(line) {
+        const result = [];
+        let cur = "";
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+            const ch = line[i];
+            if (ch === '"') {
+                if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
+                else { inQuotes = !inQuotes; }
+            } else if (ch === ',' && !inQuotes) {
+                result.push(cur.trim());
+                cur = "";
+            } else {
+                cur += ch;
+            }
+        }
+        result.push(cur.trim());
+        return result;
+    }
+
+    // Bulk CSV Upload & Auto-Save to Firestore
+    window.handleCSVUpload = async (event) => {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async (e) => {
+            const text = e.target.result;
+            const lines = text.split(/\r?\n/).filter(l => l.trim() !== "");
+            if (lines.length < 2) {
+                alert("Walang laman ang CSV file (kailangan ng header row at kahit 1 data row).");
+                event.target.value = "";
+                return;
+            }
+
+            const validStatuses = ["Serviceable", "For Repair", "Repair", "For Disposal", "Salvage"];
+            const todayStr = new Date().toLocaleDateString("en-PH");
+            const rowsToImport = [];
+
+            for (let i = 1; i < lines.length; i++) {
+                const cols = parseCSVLine(lines[i]);
+                if (!cols[0] && !cols[1]) continue;
+                const rawStatus = cols[9] || "Serviceable";
+                const matchedStatus = validStatuses.find(s => s.toLowerCase() === rawStatus.toLowerCase()) || "Serviceable";
+
+                rowsToImport.push({
+                    propertyNo: cols[0] || `MCTI-IMP-${Date.now()}-${i}`,
+                    itemName: cols[1] || "Unnamed Equipment",
+                    category: cols[2] || "Admin / Registrar / Faculty Office",
+                    location: cols[3] || "MCTI Putatan",
+                    quantity: cols[4] || "1 unit",
+                    unitCost: parseFloat((cols[5] || "0").replace(/[^0-9.-]+/g, "")) || 0,
+                    dateAcquired: cols[6] || "",
+                    nextMaintenance: cols[7] || "",
+                    accountableOfficer: cols[8] || "",
+                    status: matchedStatus,
+                    remarks: cols[10] || "",
+                    maintLogs: [],
+                    createdAt: serverTimestamp(),
+                    updatedAt: todayStr
+                });
+            }
+
+            if (rowsToImport.length === 0) {
+                alert("Walang valid na equipment row na nakita sa CSV.");
+                event.target.value = "";
+                return;
+            }
+
+            if (!confirm(`May nakitang ${rowsToImport.length} equipment record(s) sa CSV. I-import at i-save na ba ito nang awtomatiko sa inventory?`)) {
+                event.target.value = "";
+                return;
+            }
+
+            try {
+                // Chunk in batches of 400 (Firestore batch limit is 500)
+                for (let start = 0; start < rowsToImport.length; start += 400) {
+                    const batch = writeBatch(db);
+                    const slice = rowsToImport.slice(start, start + 400);
+                    slice.forEach(itemData => {
+                        const newDocRef = doc(equipRef);
+                        batch.set(newDocRef, itemData);
+                    });
+                    await batch.commit();
+                }
+                alert(`Tagumpay! Na-import at awtomatikong lumabas na ang ${rowsToImport.length} equipment record(s).`);
+            } catch (err) {
+                alert("Error habang nag-i-import ng CSV: " + err.message);
+            } finally {
+                event.target.value = "";
+            }
+        };
+        reader.readAsText(file);
+    };
+
+    // Download Sample CSV Template with MCTI Putatan Courses
+    window.downloadSampleCSV = () => {
+        const sampleRows = [
+            ["Property No.", "Item Name", "MCTI Course / Trade Area", "Location", "Quantity", "Acquisition Cost", "Date Acquired", "Next Maintenance", "Accountable Officer", "Status", "Remarks"],
+            ["MCTI-2026-101", "Desktop Computer Set (Core i7, 16GB RAM)", "Computer Systems Servicing (CSS) NC II", "CSS Laboratory 1", "1 set", "42500.00", "2026-01-15", "2026-07-15", "Engr. Mark Santos", "Serviceable", "SN: DELL-99281A"],
+            ["MCTI-2026-102", "Inverter Welding Machine 250A", "Shielded Metal Arc Welding (SMAW) NC II", "SMAW Workshop Bay 2", "1 unit", "18500.00", "2025-11-10", "2026-05-10", "Inst. Roberto Reyes", "Serviceable", "With electrode holder & ground clamp"],
+            ["MCTI-2026-103", "Two-Post Hydraulic Car Lifter", "Automotive Servicing NC II", "Automotive Service Bay", "1 unit", "135000.00", "2025-08-20", "2026-02-20", "Inst. Carlo Mendoza", "For Repair", "Hydraulic seal replacement needed"],
+            ["MCTI-2026-104", "Commercial Convection Deck Oven", "Bread & Pastry Production NC II", "Culinary & BPP Kitchen", "1 unit", "68000.00", "2026-02-05", "2026-08-05", "Chef Elena Cruz", "Serviceable", "220V Single Phase"],
+            ["MCTI-2026-105", "High-Speed Industrial Lockstitch Sewing Machine", "Industrial Sewing Machine Operator (ISMO)", "Garments Room 204", "1 unit", "24000.00", "2025-09-12", "2026-03-12", "Inst. Maria Clara", "Serviceable", "Juki DDL-8700"]
+        ];
+        const csvContent = sampleRows.map(r => r.map(v => `"${v}"`).join(",")).join("\n");
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([csvContent], { type: "text/csv" }));
+        a.download = "MCTI_Putatan_Sample_Import.csv";
+        a.click();
+    };
 
     document.getElementById("addForm").addEventListener("submit", async (e) => {
         e.preventDefault();
